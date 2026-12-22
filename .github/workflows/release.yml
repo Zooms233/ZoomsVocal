@@ -1,0 +1,23 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+      - run: windres app.rc -O coff -o app.syso
+      - run: go vet -unsafeptr=false ./...
+      - run: go build -ldflags "-H windowsgui -s -w" -o voice-input.exe .
+      - run: gh release create ${{ github.ref_name }} voice-input.exe config.example.toml --title ${{ github.ref_name }} --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
