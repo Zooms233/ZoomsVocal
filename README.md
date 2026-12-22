@@ -75,8 +75,11 @@ voice-input.exe --test <wav文件>     # 读文件调 API 并打印识别文本�
 需要 Go 1.24+ 和 gcc（录音库 malgo 依赖 cgo）：
 
 ```powershell
+windres app.rc -O coff -o app.syso
 go build -ldflags "-H windowsgui -s -w" -o voice-input.exe .
 ```
+
+`app.rc` 把 `assets/app.ico` 嵌为 exe 图标，`app.syso` 是 windres 产物（已忽略）。
 
 ## 已知问题
 
