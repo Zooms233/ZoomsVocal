@@ -2,7 +2,6 @@ package main
 
 import (
 	_ "embed"
-	"flag"
 	"fmt"
 	"os"
 	"sync"
@@ -137,30 +136,12 @@ func showError(msg string) {
 }
 
 func main() {
-	testFile := flag.String("test", "", "读 WAV 文件调 API 并打印识别结果，不录音")
-	flag.Parse()
-
 	c, err := loadConfig()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 	cfg = c
-
-	if *testFile != "" {
-		wav, err := os.ReadFile(*testFile)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		text, err := transcribe(wav, cfg)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		fmt.Println(text)
-		return
-	}
 
 	if alreadyRunning() {
 		return
