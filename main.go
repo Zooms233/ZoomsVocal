@@ -21,16 +21,18 @@ type state int
 
 const (
 	stateIdle state = iota
+	stateStarting
 	stateRecording
 	stateTranscribing
 )
 
 var (
-	cfg   *Config
-	mu    sync.Mutex
-	st    = stateIdle
-	rec   *Recorder
-	ready bool
+	cfg      *Config
+	mu       sync.Mutex
+	st       = stateIdle
+	rec      *Recorder
+	recTimer *time.Timer
+	ready    bool
 )
 
 func setStatus(s state, tip string) {
@@ -56,6 +58,9 @@ func setStatus(s state, tip string) {
 func onTap() {
 	mu.Lock()
 	cur := st
+	if cur == stateIdle {
+		st = stateStarting
+	}
 	mu.Unlock()
 
 	switch cur {
@@ -66,17 +71,12 @@ func onTap() {
 			showError(err.Error())
 			return
 		}
+		mu.Lock()
+		st = stateRecording
 		rec = r
+		recTimer = time.AfterFunc(time.Duration(cfg.MaxSeconds)*time.Second, finish)
+		mu.Unlock()
 		setStatus(stateRecording, "")
-		go func() {
-			time.Sleep(time.Duration(cfg.MaxSeconds) * time.Second)
-			mu.Lock()
-			still := st == stateRecording
-			mu.Unlock()
-			if still {
-				finish()
-			}
-		}()
 
 	case stateRecording:
 		finish()
@@ -90,6 +90,10 @@ func finish() {
 		return
 	}
 	st = stateTranscribing
+	if recTimer != nil {
+		recTimer.Stop()
+		recTimer = nil
+	}
 	r := rec
 	mu.Unlock()
 
@@ -117,12 +121,18 @@ func finish() {
 }
 
 func showError(msg string) {
-	if len(msg) > 120 {
-		msg = msg[:120]
+	if r := []rune(msg); len(r) > 120 {
+		msg = string(r[:120])
 	}
 	setStatus(stateIdle, "错误: "+msg)
 	time.AfterFunc(5*time.Second, func() {
-		setStatus(stateIdle, "VoiceInput")
+		mu.Lock()
+		idle := st == stateIdle
+		mu.Unlock()
+		if !ready || !idle {
+			return
+		}
+		systray.SetTooltip("VoiceInput")
 	})
 }
 
