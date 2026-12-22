@@ -152,6 +152,10 @@ func main() {
 		return
 	}
 
+	if alreadyRunning() {
+		return
+	}
+
 	go hook(hotkeyVK[cfg.Hotkey], onTap)
 
 	systray.Run(func() {

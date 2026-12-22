@@ -22,7 +22,18 @@ var (
 	procGlobalAlloc      = kernel32.NewProc("GlobalAlloc")
 	procGlobalLock       = kernel32.NewProc("GlobalLock")
 	procGlobalUnlock     = kernel32.NewProc("GlobalUnlock")
+	procCreateMutex      = kernel32.NewProc("CreateMutexW")
 )
+
+// 单实例：命名互斥体，进程退出后由系统自动释放。
+func alreadyRunning() bool {
+	name, _ := syscall.UTF16PtrFromString("voice-input-single-instance")
+	h, _, err := procCreateMutex.Call(0, 0, uintptr(unsafe.Pointer(name)))
+	if h == 0 {
+		return false
+	}
+	return err == syscall.Errno(183) // ERROR_ALREADY_EXISTS
+}
 
 var hotkeyVK = map[string]uint32{
 	"right_alt":  0xA5,
